@@ -1,0 +1,16 @@
+# Repo contains ONLY the RoboHand project — everything else in this
+# folder (other projects, logs, PPTs, ...) stays untracked.
+/*
+!.gitignore
+!/robohand_ws/
+!/robohand_3d/
+!/DEMO_DAY.md
+
+# ROS 2 colcon build artifacts (rebuilt locally with scripts)
+robohand_ws/build/
+robohand_ws/install/
+robohand_ws/log/
+
+# python
+__pycache__/
+*.pyc

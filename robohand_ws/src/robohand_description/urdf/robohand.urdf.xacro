@@ -1,0 +1,393 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="robohand">
+
+  <!-- ============================== Properties ============================== -->
+  <xacro:property name="base_len"   value="0.55"/>
+  <xacro:property name="base_wid"   value="0.45"/>
+  <xacro:property name="base_hgt"   value="0.16"/>
+  <xacro:property name="wheel_rad"  value="0.08"/>
+  <xacro:property name="wheel_wid"  value="0.05"/>
+  <xacro:property name="wheel_y"    value="0.25"/>
+  <xacro:property name="lidar_hgt"  value="0.35"/>
+
+  <xacro:macro name="box_inertial" params="mass x y z">
+    <inertial>
+      <mass value="${mass}"/>
+      <inertia ixx="${mass*(y*y+z*z)/12}" ixy="0" ixz="0"
+               iyy="${mass*(x*x+z*z)/12}" iyz="0"
+               izz="${mass*(x*x+y*y)/12}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_inertial" params="mass radius length">
+    <inertial>
+      <mass value="${mass}"/>
+      <inertia ixx="${mass*(3*radius*radius+length*length)/12}" ixy="0" ixz="0"
+               iyy="${mass*(3*radius*radius+length*length)/12}" iyz="0"
+               izz="${mass*radius*radius/2}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- ================================= Base ================================= -->
+  <link name="base_footprint"/>
+
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${wheel_rad + base_hgt/2}" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <visual>
+      <geometry><box size="${base_len} ${base_wid} ${base_hgt}"/></geometry>
+      <material name="blue"><color rgba="0.15 0.35 0.85 1"/></material>
+    </visual>
+    <collision>
+      <geometry><box size="${base_len} ${base_wid} ${base_hgt}"/></geometry>
+    </collision>
+    <xacro:box_inertial mass="12.0" x="${base_len}" y="${base_wid}" z="${base_hgt}"/>
+  </link>
+
+  <!-- Drive wheels -->
+  <xacro:macro name="drive_wheel" params="side y_pos">
+    <joint name="${side}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${side}_wheel_link"/>
+      <!-- Drop wheel 0.08 so only wheels+casters touch the floor:
+           chassis box bottom (base_link_z - base_hgt/2 = 0.08) was exactly
+           coplanar with wheel bottoms -> box dragged and stole traction. -->
+      <origin xyz="0 ${y_pos} ${-wheel_rad}" rpy="${-pi/2} 0 0"/>
+      <axis xyz="0 0 1"/>
+    </joint>
+    <link name="${side}_wheel_link">
+      <visual>
+        <geometry><cylinder radius="${wheel_rad}" length="${wheel_wid}"/></geometry>
+        <material name="black"><color rgba="0.1 0.1 0.1 1"/></material>
+      </visual>
+      <collision>
+        <geometry><cylinder radius="${wheel_rad}" length="${wheel_wid}"/></geometry>
+      </collision>
+      <xacro:cylinder_inertial mass="1.5" radius="${wheel_rad}" length="${wheel_wid}"/>
+    </link>
+  </xacro:macro>
+  <xacro:drive_wheel side="left"  y_pos="${wheel_y}"/>
+  <xacro:drive_wheel side="right" y_pos="${-wheel_y}"/>
+
+  <!-- Passive casters (front & rear) -->
+  <xacro:macro name="caster" params="name x_pos">
+    <joint name="${name}_caster_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="${name}_caster_link"/>
+      <!-- Caster sphere center must sit 0.03 above ground = 0.03 - base_link_z
+           relative to base_link, so the sphere just touches the floor and
+           supports pitch (wheels are inline at x=0). -->
+      <origin xyz="${x_pos} 0 ${-2*wheel_rad + 0.03}"/>
+    </joint>
+    <link name="${name}_caster_link">
+      <visual>
+        <geometry><sphere radius="0.03"/></geometry>
+        <material name="grey"><color rgba="0.5 0.5 0.5 1"/></material>
+      </visual>
+      <collision>
+        <geometry><sphere radius="0.03"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.3"/>
+        <inertia ixx="0.0003" ixy="0" ixz="0" iyy="0.0003" iyz="0" izz="0.0003"/>
+      </inertial>
+    </link>
+  </xacro:macro>
+  <xacro:caster name="front" x_pos="${base_len/2 - 0.05}"/>
+  <xacro:caster name="rear"  x_pos="${-base_len/2 + 0.05}"/>
+
+  <!-- ================================ LiDAR ================================ -->
+  <joint name="lidar_mast_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_mast_link"/>
+    <origin xyz="${-base_len/2 + 0.08} 0 ${base_hgt/2}" rpy="0 0 0"/>
+  </joint>
+  <link name="lidar_mast_link">
+    <visual>
+      <geometry><cylinder radius="0.02" length="${lidar_hgt}"/></geometry>
+      <material name="darkgrey"><color rgba="0.25 0.25 0.25 1"/></material>
+    </visual>
+    <collision>
+      <geometry><cylinder radius="0.02" length="${lidar_hgt}"/></geometry>
+    </collision>
+    <xacro:cylinder_inertial mass="0.4" radius="0.02" length="${lidar_hgt}"/>
+  </link>
+
+  <joint name="lidar_joint" type="fixed">
+    <parent link="lidar_mast_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="0 0 ${lidar_hgt/2 + 0.03}" rpy="0 0 0"/>
+  </joint>
+  <link name="lidar_link">
+    <visual>
+      <geometry><cylinder radius="0.05" length="0.06"/></geometry>
+      <material name="teal"><color rgba="0.0 0.6 0.6 1"/></material>
+    </visual>
+    <collision>
+      <geometry><cylinder radius="0.05" length="0.06"/></geometry>
+    </collision>
+    <xacro:cylinder_inertial mass="0.3" radius="0.05" length="0.06"/>
+  </link>
+
+  <!-- ============================== Cargo deck ============================= -->
+  <!-- Shallow tray on the back of the base: the arm swings objects onto it
+       and the robot carries them to the destination -->
+  <joint name="cargo_deck_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="cargo_deck_link"/>
+    <origin xyz="-0.03 0 ${base_hgt/2}" rpy="0 0 0"/>
+  </joint>
+  <link name="cargo_deck_link">
+    <!-- deck plate -->
+    <visual>
+      <origin xyz="0 0 0.01"/>
+      <geometry><box size="0.26 0.38 0.02"/></geometry>
+      <material name="deckgrey"><color rgba="0.75 0.75 0.78 1"/></material>
+    </visual>
+    <!-- rails so objects cannot slide off -->
+    <visual>
+      <origin xyz="-0.1225 0 0.04"/>
+      <geometry><box size="0.015 0.38 0.06"/></geometry>
+      <material name="rail"><color rgba="0.55 0.55 0.6 1"/></material>
+    </visual>
+    <visual>
+      <origin xyz="0.1225 0 0.04"/>
+      <geometry><box size="0.015 0.38 0.06"/></geometry>
+      <material name="rail"><color rgba="0.55 0.55 0.6 1"/></material>
+    </visual>
+    <visual>
+      <origin xyz="0 0.1825 0.04"/>
+      <geometry><box size="0.26 0.015 0.06"/></geometry>
+      <material name="rail"><color rgba="0.55 0.55 0.6 1"/></material>
+    </visual>
+    <visual>
+      <origin xyz="0 -0.1825 0.04"/>
+      <geometry><box size="0.26 0.015 0.06"/></geometry>
+      <material name="rail"><color rgba="0.55 0.55 0.6 1"/></material>
+    </visual>
+
+    <collision>
+      <origin xyz="0 0 0.01"/>
+      <geometry><box size="0.26 0.38 0.02"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="-0.1225 0 0.04"/>
+      <geometry><box size="0.015 0.38 0.06"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0.1225 0 0.04"/>
+      <geometry><box size="0.015 0.38 0.06"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0.1825 0.04"/>
+      <geometry><box size="0.26 0.015 0.06"/></geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 -0.1825 0.04"/>
+      <geometry><box size="0.26 0.015 0.06"/></geometry>
+    </collision>
+
+    <inertial>
+      <mass value="0.8"/>
+      <inertia ixx="0.005" ixy="0" ixz="0" iyy="0.010" iyz="0" izz="0.013"/>
+    </inertial>
+  </link>
+
+  <!-- ================================= Arm ================================= -->
+  <!-- Mounted on top of the base, at the front -->
+  <joint name="arm_base_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="arm_base_link"/>
+    <origin xyz="${base_len/2 - 0.12} 0 ${base_hgt/2}" rpy="0 0 0"/>
+  </joint>
+  <!-- ABB-style look: white links + dark round joint barrels.
+       Visuals only - collision/inertia below are untouched. -->
+  <link name="arm_base_link">
+    <visual>
+      <geometry><cylinder radius="0.06" length="0.08"/></geometry>
+      <material name="armwhite"><color rgba="0.92 0.92 0.92 1"/></material>
+    </visual>
+    <collision>
+      <geometry><cylinder radius="0.06" length="0.08"/></geometry>
+    </collision>
+    <xacro:cylinder_inertial mass="1.0" radius="0.06" length="0.08"/>
+  </link>
+
+  <!-- Shoulder pan (yaw) -->
+  <joint name="shoulder_pan_joint" type="revolute">
+    <parent link="arm_base_link"/>
+    <child link="shoulder_link"/>
+    <origin xyz="0 0 0.04" rpy="0 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="${-pi}" upper="${pi}" effort="30" velocity="1.5"/>
+  </joint>
+  <link name="shoulder_link">
+    <visual>
+      <origin xyz="0 0 0.05"/>
+      <geometry><box size="0.08 0.08 0.10"/></geometry>
+      <material name="armwhite"><color rgba="0.92 0.92 0.92 1"/></material>
+    </visual>
+    <!-- shoulder-lift joint barrel (visual only) -->
+    <visual>
+      <origin xyz="0 0 0.10" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.05" length="0.11"/></geometry>
+      <material name="jointdark"><color rgba="0.25 0.25 0.25 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.05"/>
+      <geometry><box size="0.08 0.08 0.10"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.05"/>
+      <mass value="1.2"/>
+      <inertia ixx="0.005" ixy="0" ixz="0" iyy="0.005" iyz="0" izz="0.004"/>
+    </inertial>
+  </link>
+
+  <!-- Shoulder lift (pitch) -->
+  <joint name="shoulder_lift_joint" type="revolute">
+    <parent link="shoulder_link"/>
+    <child link="upper_arm_link"/>
+    <origin xyz="0 0 0.10" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <!-- full +/-180 deg: the pick/place IK needs shoulder_lift slightly
+         past 90 deg to reach targets close to the body (deck, ground) -->
+    <limit lower="${-pi}" upper="${pi}" effort="40" velocity="1.5"/>
+  </joint>
+  <link name="upper_arm_link">
+    <visual>
+      <origin xyz="0 0 0.15"/>
+      <geometry><box size="0.07 0.07 0.30"/></geometry>
+      <material name="armwhite"><color rgba="0.92 0.92 0.92 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.15"/>
+      <geometry><box size="0.06 0.06 0.30"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.15"/>
+      <mass value="1.0"/>
+      <inertia ixx="0.008" ixy="0" ixz="0" iyy="0.008" iyz="0" izz="0.001"/>
+    </inertial>
+  </link>
+
+  <!-- Elbow (pitch) -->
+  <joint name="elbow_joint" type="revolute">
+    <parent link="upper_arm_link"/>
+    <child link="forearm_link"/>
+    <origin xyz="0 0 0.30" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <!-- full +/-180 deg: grasping the ground box needs elbow at ~95 deg,
+         placing on the deck needs ~146 deg (both past the old +/-90) -->
+    <limit lower="${-pi}" upper="${pi}" effort="30" velocity="1.5"/>
+  </joint>
+  <link name="forearm_link">
+    <visual>
+      <origin xyz="0 0 0.13"/>
+      <geometry><box size="0.06 0.06 0.26"/></geometry>
+      <material name="armwhite"><color rgba="0.92 0.92 0.92 1"/></material>
+    </visual>
+    <!-- elbow joint barrel (visual only) -->
+    <visual>
+      <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.045" length="0.10"/></geometry>
+      <material name="jointdark"><color rgba="0.25 0.25 0.25 1"/></material>
+    </visual>
+    <!-- wrist joint barrel (visual only) -->
+    <visual>
+      <origin xyz="0 0 0.26" rpy="${pi/2} 0 0"/>
+      <geometry><cylinder radius="0.035" length="0.07"/></geometry>
+      <material name="jointdark"><color rgba="0.25 0.25 0.25 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.13"/>
+      <geometry><box size="0.05 0.05 0.26"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.13"/>
+      <mass value="0.8"/>
+      <inertia ixx="0.005" ixy="0" ixz="0" iyy="0.005" iyz="0" izz="0.001"/>
+    </inertial>
+  </link>
+
+  <!-- =========================== Parallel Gripper =========================== -->
+  <joint name="wrist_joint" type="fixed">
+    <parent link="forearm_link"/>
+    <child link="gripper_base_link"/>
+    <origin xyz="0 0 0.26" rpy="0 0 0"/>
+  </joint>
+  <link name="gripper_base_link">
+    <visual>
+      <origin xyz="0 0 0.03"/>
+      <geometry><box size="0.10 0.08 0.06"/></geometry>
+      <material name="dark"><color rgba="0.15 0.15 0.15 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.03"/>
+      <geometry><box size="0.10 0.08 0.06"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.03"/>
+      <mass value="0.5"/>
+      <inertia ixx="0.001" ixy="0" ixz="0" iyy="0.001" iyz="0" izz="0.001"/>
+    </inertial>
+  </link>
+
+  <!-- Fingers: one moving jaw (prismatic) + one fixed jaw = parallel gripper -->
+  <joint name="left_finger_joint" type="prismatic">
+    <parent link="gripper_base_link"/>
+    <child link="left_finger_link"/>
+    <origin xyz="0 0 0.06" rpy="0 0 0"/>
+    <axis xyz="0 1 0"/>
+    <!-- lower limit is 1 mm under zero: the gripper controller's "closed"
+         goal lands at exactly 0.0 and float rounding trips the limit check.
+         Upper limit 0.115 -> 0.10 m jaw opening (grasps the 0.06 m box) -->
+    <limit lower="-0.001" upper="0.115" effort="50" velocity="0.1"/>
+  </joint>
+  <link name="left_finger_link">
+    <visual>
+      <origin xyz="0 0 0.04"/>
+      <geometry><box size="0.02 0.015 0.08"/></geometry>
+      <material name="grey2"><color rgba="0.7 0.7 0.7 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.04"/>
+      <geometry><box size="0.02 0.015 0.08"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.04"/>
+      <mass value="0.1"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+  </link>
+
+  <joint name="right_finger_joint" type="fixed">
+    <parent link="gripper_base_link"/>
+    <child link="right_finger_link"/>
+    <origin xyz="0 0 0.06" rpy="0 0 0"/>
+  </joint>
+  <link name="right_finger_link">
+    <visual>
+      <origin xyz="0 0 0.04"/>
+      <geometry><box size="0.02 0.015 0.08"/></geometry>
+      <material name="grey2"><color rgba="0.7 0.7 0.7 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.04"/>
+      <geometry><box size="0.02 0.015 0.08"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0 0 0.04"/>
+      <mass value="0.1"/>
+      <inertia ixx="0.0001" ixy="0" ixz="0" iyy="0.0001" iyz="0" izz="0.0001"/>
+    </inertial>
+  </link>
+
+  <!-- ============================ Gazebo extras ============================ -->
+  <xacro:include filename="$(find robohand_description)/urdf/gazebo.xacro"/>
+
+</robot>

@@ -1,0 +1,134 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <world name="robohand_warehouse">
+    <physics name="default" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>50 50</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>50 50</size></plane></geometry>
+          <material>
+            <ambient>0.75 0.75 0.75 1</ambient>
+            <diffuse>0.75 0.75 0.75 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Warehouse walls -->
+    <model name="walls" static="true">
+      <link name="walls_link">
+        <collision name="c_n"><pose>0 8 1 0 0 0</pose>
+          <geometry><box><size>16 0.2 2</size></box></geometry></collision>
+        <visual name="v_n"><pose>0 8 1 0 0 0</pose>
+          <geometry><box><size>16 0.2 2</size></box></geometry>
+          <material><ambient>0.6 0.6 0.65 1</ambient></material></visual>
+
+        <collision name="c_s"><pose>0 -8 1 0 0 0</pose>
+          <geometry><box><size>16 0.2 2</size></box></geometry></collision>
+        <visual name="v_s"><pose>0 -8 1 0 0 0</pose>
+          <geometry><box><size>16 0.2 2</size></box></geometry>
+          <material><ambient>0.6 0.6 0.65 1</ambient></material></visual>
+
+        <collision name="c_e"><pose>8 0 1 0 0 0</pose>
+          <geometry><box><size>0.2 16 2</size></box></geometry></collision>
+        <visual name="v_e"><pose>8 0 1 0 0 0</pose>
+          <geometry><box><size>0.2 16 2</size></box></geometry>
+          <material><ambient>0.6 0.6 0.65 1</ambient></material></visual>
+
+        <collision name="c_w"><pose>-8 0 1 0 0 0</pose>
+          <geometry><box><size>0.2 16 2</size></box></geometry></collision>
+        <visual name="v_w"><pose>-8 0 1 0 0 0</pose>
+          <geometry><box><size>0.2 16 2</size></box></geometry>
+          <material><ambient>0.6 0.6 0.65 1</ambient></material></visual>
+      </link>
+    </model>
+
+    <!-- Obstacles to navigate around -->
+    <model name="crate_1" static="true">
+      <pose>2.5 1.5 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.5 0.5 0.5</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.5 0.5 0.5</size></box></geometry>
+          <material><ambient>0.7 0.5 0.2 1</ambient></material></visual>
+      </link>
+    </model>
+    <model name="crate_2" static="true">
+      <pose>-2.0 -2.5 0.3 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.6 0.4 0.6</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.6 0.4 0.6</size></box></geometry>
+          <material><ambient>0.2 0.5 0.3 1</ambient></material></visual>
+      </link>
+    </model>
+    <model name="pillar" static="true">
+      <pose>4.0 -3.0 1 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><cylinder><radius>0.3</radius><length>2</length></cylinder></geometry></collision>
+        <visual name="v"><geometry><cylinder><radius>0.3</radius><length>2</length></cylinder></geometry>
+          <material><ambient>0.5 0.5 0.55 1</ambient></material></visual>
+      </link>
+    </model>
+
+    <!-- The object to pick: small red cube (0.06 m fits the 0.10 m
+         gripper opening; too short for the 0.35 m LiDAR, so it never
+         appears in the map/costmaps — the robot can drive right up to it) -->
+    <model name="pick_target">
+      <pose>1.5 -1.0 0.03 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>0.2</mass>
+          <inertia><ixx>0.00012</ixx><iyy>0.00012</iyy><izz>0.00012</izz></inertia>
+        </inertial>
+        <collision name="c"><geometry><box><size>0.06 0.06 0.06</size></box></geometry>
+          <surface><friction><ode><mu>5.0</mu></ode></friction></surface></collision>
+        <visual name="v"><geometry><box><size>0.06 0.06 0.06</size></box></geometry>
+          <material><ambient>0.9 0.1 0.1 1</ambient><diffuse>0.9 0.1 0.1 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Disturbance: roadblock sitting ON the straight path from origin (A)
+         toward (3, -2) (B). The robot must detect it with LiDAR, leave the
+         planned path, drive around it, and still reach the goal. -->
+    <model name="roadblock" static="true">
+      <pose>0.9 -0.6 0.5 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.5 0.5 1.0</size></box></geometry></collision>
+        <visual name="v"><geometry><box><size>0.5 0.5 1.0</size></box></geometry>
+          <material>
+            <ambient>0.95 0.75 0.05 1</ambient>
+            <diffuse>0.95 0.75 0.05 1</diffuse>
+          </material></visual>
+        <visual name="stripe1"><pose>0 0 0.15 0 0 0.7854</pose>
+          <geometry><box><size>0.52 0.1 0.15</size></box></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient></material></visual>
+        <visual name="stripe2"><pose>0 0 -0.15 0 0 -0.7854</pose>
+          <geometry><box><size>0.52 0.1 0.15</size></box></geometry>
+          <material><ambient>0.1 0.1 0.1 1</ambient></material></visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>
