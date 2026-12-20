@@ -2,6 +2,7 @@
 # folder (other projects, logs, PPTs, ...) stays untracked.
 /*
 !.gitignore
+!/README.md
 !/robohand_ws/
 !/robohand_3d/
 !/DEMO_DAY.md
