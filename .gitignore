@@ -3,6 +3,7 @@
 /*
 !.gitignore
 !/README.md
+!/docs/
 !/robohand_ws/
 !/robohand_3d/
 !/DEMO_DAY.md

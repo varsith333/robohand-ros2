@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoboHand — LiDAR Mobile Manipulator (ROS 2)</title>
+<meta name="description" content="RoboHand: a ROS 2 + Gazebo mobile robot with parallel gripper that maps, navigates A to B, detours disturbances, and picks & carries objects.">
+<meta name="theme-color" content="#0b0f14">
+<meta property="og:title" content="RoboHand — LiDAR Mobile Manipulator">
+<meta property="og:description" content="ROS 2 + Gazebo: SLAM mapping, Nav2 navigation, dynamic disturbance detour, pick → carry → place.">
+<style>
+:root{
+  --bg:#0b0f14; --panel:#141a22; --line:#232c38;
+  --text:#e8eef6; --dim:#8fa1b5;
+  --manual:#ff9f43; --auto:#2ecc71; --accent:#4da3ff; --danger:#ff5b5b;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:radial-gradient(1200px 700px at 50% -10%, #16202c 0%, var(--bg) 60%);
+  color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  line-height:1.6;
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:960px;margin:0 auto;padding:0 18px}
+nav{
+  position:sticky;top:0;z-index:10;
+  background:rgba(11,15,20,.85);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);
+}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;padding-top:12px;padding-bottom:12px}
+.logo{font-weight:800;font-size:18px;color:var(--text)}
+.logo span{color:var(--accent)}
+nav .links{display:flex;gap:18px;font-size:14px}
+nav .links a{color:var(--dim)}
+nav .links a:hover{color:var(--text);text-decoration:none}
+.hero{text-align:center;padding:64px 0 36px}
+.hero h1{font-size:clamp(38px,7vw,64px);font-weight:800;letter-spacing:-1.5px}
+.hero h1 span{color:var(--accent)}
+.hero p.sub{color:var(--dim);font-size:clamp(16px,2.4vw,20px);max-width:680px;margin:14px auto 0}
+.badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.badge{
+  font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px;
+  border:1px solid var(--line);background:var(--panel);color:var(--dim);
+  font-family:Consolas,Menlo,monospace;
+}
+.badge.ok{color:var(--auto);border-color:#1e4633}
+.badge.r2{color:var(--accent);border-color:#1d3a58}
+.badge.gz{color:var(--manual);border-color:#4a3419}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:28px}
+.btn{
+  display:inline-block;padding:12px 24px;border-radius:12px;font-weight:700;font-size:15px;
+  border:1px solid var(--line);cursor:pointer;transition:transform .06s,background .1s;
+}
+.btn:active{transform:scale(.97)}
+.btn.primary{background:var(--accent);color:#04121f;border-color:var(--accent)}
+.btn.ghost{background:var(--panel);color:var(--text)}
+.btn:hover{text-decoration:none}
+section{padding:44px 0}
+.sec-title{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:6px}
+h2{font-size:clamp(24px,4vw,32px);font-weight:800;letter-spacing:-.5px;margin-bottom:10px}
+.lead{color:var(--dim);max-width:700px;margin-bottom:26px}
+.grid{display:grid;gap:14px}
+.grid.c3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;
+}
+.card h3{font-size:16px;margin-bottom:6px}
+.card p{font-size:14px;color:var(--dim)}
+.icon{font-size:22px;margin-bottom:8px;display:block}
+.demo-stage{
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;
+}
+.demo-stage canvas{
+  width:100%;height:auto;display:block;border-radius:10px;background:#101418;
+  cursor:crosshair;touch-action:none;
+}
+.hud{
+  display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;
+  font-family:Consolas,Menlo,monospace;font-size:12px;color:var(--dim);
+  font-variant-numeric:tabular-nums;
+}
+.hud b{color:var(--text);font-weight:600}
+.hint{font-size:13px;color:var(--manual);text-align:center;margin-top:8px}
+.pad{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+.pad button{
+  min-width:58px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);
+  background:#10161e;color:var(--text);font-weight:700;font-size:14px;cursor:pointer;
+  touch-action:none;user-select:none;
+}
+.pad button:active{background:var(--accent);color:#04121f;transform:scale(.97)}
+.pad button.stop{background:#2a1215;color:var(--danger);border-color:#40202a}
+.steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;position:relative}
+.step .n{
+  position:absolute;top:-12px;left:16px;background:var(--accent);color:#04121f;
+  width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:13px;
+}
+.step h3{font-size:15px;margin:6px 0 4px}
+.step p{font-size:13px;color:var(--dim)}
+.flow{
+  font-family:Consolas,Menlo,monospace;font-size:13px;color:var(--dim);
+  background:#0f141b;border:1px solid var(--line);border-radius:12px;
+  padding:14px 16px;overflow-x:auto;white-space:nowrap;margin-top:16px;
+}
+.flow b{color:var(--accent);font-weight:600}
+.flow .ar{color:var(--dim);opacity:.55}
+pre{
+  background:#0f141b;border:1px solid var(--line);border-radius:12px;
+  padding:14px 16px;overflow-x:auto;font-family:Consolas,Menlo,monospace;
+  font-size:13px;color:#c9d7e6;line-height:1.7;
+}
+pre .c{color:#5b6b7e}
+pre .ok{color:var(--auto)}
+code.inline{font-family:Consolas,Menlo,monospace;font-size:.92em;background:#0f141b;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:#c9d7e6}
+.checks{list-style:none;display:grid;gap:9px}
+.checks li{font-size:15px;color:var(--text)}
+.checks li::before{content:"\2705"; margin-right:10px}
+.pkg{display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.pkg .tag{
+  flex:0 0 auto;font-family:Consolas,Menlo,monospace;font-size:11px;font-weight:700;
+  color:var(--auto);background:#0e2b1d;border:1px solid #1e4633;border-radius:8px;padding:4px 9px;
+}
+.pkg h3{font-size:15px;margin-bottom:3px}
+.pkg p{font-size:13.5px;color:var(--dim)}
+footer{border-top:1px solid var(--line);padding:28px 0 40px;margin-top:30px;text-align:center;color:var(--dim);font-size:13px}
+footer .links{display:flex;gap:16px;justify-content:center;margin-bottom:8px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <div class="logo">Robo<span>Hand</span> 🤖</div>
+    <div class="links">
+      <a href="#demo">Live demo</a>
+      <a href="#features">Features</a>
+      <a href="#architecture">Architecture</a>
+      <a href="https://github.com/varsith333/robohand-ros2" target="_blank" rel="noopener">GitHub ↗</a>
+    </div>
+  </div>
+</nav>
+
+<div class="wrap">
+
+  <header class="hero">
+    <h1>Robo<span>Hand</span></h1>
+    <p class="sub">A <b>LiDAR-guided mobile manipulator</b> that maps a warehouse, drives from A to B,
+      detours around anything you drop in its path, then picks &amp; carries objects with a
+      parallel gripper — built entirely with <b>ROS 2 + Gazebo</b>.</p>
+    <div class="badges">
+      <span class="badge r2">ROS 2 Lyrical</span>
+      <span class="badge gz">Gazebo gz-sim</span>
+      <span class="badge">Nav2 · AMCL · SLAM</span>
+      <span class="badge ok">all tests passed ✓</span>
+      <span class="badge">4 packages · 108 files</span>
+    </div>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/varsith333/robohand-ros2" target="_blank" rel="noopener">View source on GitHub</a>
+      <a class="btn ghost" href="#demo">Try the interactive demo ↓</a>
+    </div>
+  </header>
+
+  <section id="demo">
+    <div class="sec-title">Interactive demo</div>
+    <h2>Click anywhere to send it to B</h2>
+    <p class="lead">This is a real-time, in-browser model of RoboHand's navigation: 72-ray LiDAR
+      scanning, obstacle detection, and automatic detour — the same behaviour the full
+      ROS 2 stack performs in Gazebo. No plugins, no install, pure JavaScript.</p>
+    <div class="demo-stage">
+      <canvas id="sim" width="800" height="600"></canvas>
+      <div class="hud">
+        <span>mode: <b id="hMode">IDLE — click map to set B</b></span>
+        <span>pos: <b id="hPos">(-3.0, +0.0) m</b></span>
+        <span>heading: <b id="hHead">0°</b></span>
+        <span>gripper: <b id="hGrip">OPEN</b></span>
+      </div>
+      <div class="hint" id="hint">CLICK the map = set destination B &nbsp;·&nbsp; buttons/keys = manual drive</div>
+      <div class="pad">
+        <button id="bFwd">▲ FWD</button>
+        <button id="bLeft">◀ LEFT</button>
+        <button class="stop" id="bStop">STOP</button>
+        <button id="bRight">RIGHT ▶</button>
+        <button id="bGrip">GRIP</button>
+        <button id="bReset">RESET</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="sec-title">Capabilities</div>
+    <h2>What it does</h2>
+    <div class="grid c3">
+      <div class="card"><span class="icon">🗺️</span><h3>Autonomous A → B</h3>
+        <p>Builds the warehouse map with SLAM, localises with AMCL, and plans paths with Nav2 (DWB).</p></div>
+      <div class="card"><span class="icon">🚧</span><h3>Dynamic disturbance detour</h3>
+        <p>Drop a roadblock mid-run: the live 360° LiDAR sees it, the costmap updates, Nav2 re-plans in real time — verified 2 re-plans, never stuck.</p></div>
+      <div class="card"><span class="icon">📦</span><h3>Pick → carry → place</h3>
+        <p>The 3-DOF arm folds to the box, the parallel gripper stalls on the 6 cm box to confirm the grasp, swings it onto the cargo deck and delivers it — 0.22 m accuracy.</p></div>
+      <div class="card"><span class="icon">🕹️</span><h3>Manual remotes</h3>
+        <p>Keyboard teleop <i>and</i> a touch web dashboard: drive pad, arm pose buttons, gripper open/close, dead-man stops.</p></div>
+      <div class="card"><span class="icon">🛡️</span><h3>Mode supervisor</h3>
+        <p>One <code class="inline">/robot_mode</code> topic gates every commander — manual commands are rejected (409) while a mission runs, so the two remotes can never fight.</p></div>
+      <div class="card"><span class="icon">👁️</span><h3>RViz judge view</h3>
+        <p>Live 360° scan, map, costmap and planned path side-by-side with Gazebo — exactly what the robot "sees".</p></div>
+    </div>
+  </section>
+
+  <section id="architecture">
+    <div class="sec-title">Architecture</div>
+    <h2>Four packages, one flow</h2>
+    <p class="lead">Everything is standard ROS 2 — nodes, topics, launch files, params — running on
+      Windows inside WSL2.</p>
+    <div class="grid" style="gap:10px">
+      <div class="pkg"><span class="tag">description</span><div>
+        <h3>robohand_description</h3><p>URDF/xacro robot model: differential base, 3-DOF arm, parallel gripper, LiDAR.</p></div></div>
+      <div class="pkg"><span class="tag">gazebo</span><div>
+        <h3>robohand_gazebo</h3><p>Warehouse world, ros2_control controllers, EKF odometry fusion.</p></div></div>
+      <div class="pkg"><span class="tag">navigation</span><div>
+        <h3>robohand_navigation</h3><p>Nav2 + AMCL + slam_toolbox parameters and launch files.</p></div></div>
+      <div class="pkg"><span class="tag">control</span><div>
+        <h3>robohand_control</h3><p>Mode supervisor, autonomous missions, keyboard teleop, web dashboard, manipulator server.</p></div></div>
+    </div>
+    <div class="flow">
+      <b>LiDAR</b> <span class="ar">→</span> SLAM / AMCL <span class="ar">→</span> Nav2 (costmap + planner)
+      <span class="ar">→</span> cmd_vel <span class="ar">→</span> controller <span class="ar">→</span> motion
+      &nbsp;&nbsp;·&nbsp;&nbsp; <b>dashboard / key</b> <span class="ar">→</span> mode check
+      <span class="ar">→</span> arm poses <span class="ar">→</span> gripper stall <span class="ar">→</span> <b>grasp ✓</b>
+    </div>
+  </section>
+
+  <section id="story">
+    <div class="sec-title">Demo sequence</div>
+    <h2>The 4-act demo</h2>
+    <div class="steps">
+      <div class="step"><span class="n">1</span><h3>Map the warehouse</h3>
+        <p>SLAM explores and builds the map; AMCL keeps the robot localised against it.</p></div>
+      <div class="step"><span class="n">2</span><h3>A → B with a detour</h3>
+        <p>Send it across the warehouse — then drop a box in its way and watch the path re-route live in RViz.</p></div>
+      <div class="step"><span class="n">3</span><h3>Pick the object</h3>
+        <p>One <b>AUTO</b> button: the arm reaches down, the gripper closes and stall-detects the grasp.</p></div>
+      <div class="step"><span class="n">4</span><h3>Carry &amp; place</h3>
+        <p>The box rides the cargo deck to point C and is delivered 0.22 m from target.</p></div>
+    </div>
+  </section>
+
+  <section id="tests">
+    <div class="sec-title">Validation</div>
+    <h2>Verified test status</h2>
+    <ul class="checks">
+      <li>Grasp test — 0.06 m box, stall-based hold detection</li>
+      <li>Full pick → carry → deliver mission</li>
+      <li>Dynamic disturbance — roadblock mid-run → Nav2 re-planned around it</li>
+      <li>Web dashboard + keyboard teleop + manual arm/gripper (mode-gated)</li>
+      <li>AUTO-button mission via <code class="inline">POST /api/mission</code> — 0.22 m accuracy</li>
+      <li>RViz judge view (live scan / map / costmap / path)</li>
+    </ul>
+  </section>
+
+  <section id="quickstart">
+    <div class="sec-title">Quick start</div>
+    <h2>Run it yourself</h2>
+    <p class="lead">Full instructions live in the <a href="https://github.com/varsith333/robohand-ros2" target="_blank" rel="noopener">repo README</a> —
+      the three commands below boot everything on a Windows machine with WSL2 + ROS 2:</p>
+    <pre><span class="c"># 1. Gazebo + Nav2 + controllers + dashboard — wait for "########## READY ##########"</span>
+wsl -u varsith bash "/mnt/c/.../robohand_ws/scripts/sim_ready.sh"
+
+<span class="c"># 2. RViz live-LiDAR window</span>
+wsl -u varsith bash "/mnt/c/.../robohand_ws/scripts/rviz_view.sh"
+
+<span class="c"># 3. Open the web dashboard</span>
+→ http://localhost:8080
+
+<span class="c"># Instant preview (no ROS at all — the browser demo above, as a desktop app)</span>
+python robohand_ws/preview/robohand_preview.py</pre>
+    <p class="lead" style="margin-top:16px">Or open the judge-facing 3D model
+      (<code class="inline">robohand_3d/*.obj</code>) in Windows 3D Viewer — three poses:
+      parked, pre-grasp, and box-in-jaws.</p>
+  </section>
+
+</div>
+
+<footer>
+  <div class="links">
+    <a href="https://github.com/varsith333/robohand-ros2" target="_blank" rel="noopener">GitHub</a>
+    <a href="https://github.com/varsith333/robohand-ros2/tree/main/robohand_ws" target="_blank" rel="noopener">ROS 2 workspace</a>
+    <a href="https://github.com/varsith333/robohand-ros2/tree/main/robohand_3d" target="_blank" rel="noopener">3D model</a>
+  </div>
+  RoboHand · ROS 2 mobile manipulator · built with Gazebo, Nav2 &amp; lots of LiDAR rays
+</footer>
+
+<script>
+"use strict";
+// ---------- world (same geometry as robohand_ws/preview/robohand_preview.py) ----------
+const CW = 800, CH = 600, SC = 50, PX_PER_M = SC;
+const OBSTACLES = [
+  [-2.5,-2.0,1.0,1.0],[1.5,1.8,1.2,0.8],[3.9,-3.0,0.7,0.7],
+  [-1.0,2.5,2.0,0.6],[0.5,-0.5,0.7,0.7]];
+const ROBOT_LEN=0.55, ROBOT_WID=0.45, WHEEL_SEP=0.50, LIDAR_RANGE=6.0, N_RAYS=72;
+const GRIPPER_LEN=0.18, JAW_MAX=0.04, BODY_R=0.30;
+const w2s = (x,y)=>[CW/2 + x*SC, CH/2 - y*SC];
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const angDiff=(a,b)=>(a-b+Math.PI)%(2*Math.PI)-Math.PI;
+
+// ---------- raycast (slab method, axis-aligned rects + walls) ----------
+function castRay(x,y,ang,maxD){
+  const dx=Math.cos(ang), dy=Math.sin(ang);
+  let best=maxD;
+  for(const [ox,oy,w,h] of OBSTACLES){
+    const x0=ox-w/2,x1=ox+w/2,y0=oy-h/2,y1=oy+h/2;
+    let tmin=0,tmax=maxD,hit=true;
+    for(const [o,lo,hi,d] of [[x,x0,x1,dx],[y,y0,y1,dy]]){
+      if(Math.abs(d)<1e-9){ if(o<lo||o>hi){hit=false;break;} }
+      else{
+        let tn=(lo-o)/d, tf=(hi-o)/d;
+        if(tn>tf){const t=tn;tn=tf;tf=t;}
+        tmin=Math.max(tmin,tn); tmax=Math.min(tmax,tf);
+        if(tmin>tmax){hit=false;break;}
+      }
+    }
+    if(hit && tmin<best) best=tmin;
+  }
+  for(const [bnd,axis] of [[-4.5,'x'],[4.5,'x'],[-3.5,'y'],[3.5,'y']]){
+    if(axis==='x' && Math.abs(dx)>1e-9){
+      const t=(bnd-x)/dx;
+      if(t>0 && t<best){ const yy=y+dy*t; if(yy>=-3.5&&yy<=3.5) best=t; }
+    } else if(axis==='y' && Math.abs(dy)>1e-9){
+      const t=(bnd-y)/dy;
+      if(t>0 && t<best){ const xx=x+dx*t; if(xx>=-4.5&&xx<=4.5) best=t; }
+    }
+  }
+  return best;
+}
+
+// ---------- collision: push robot circle out of crates + walls ----------
+function resolveColl(x,y){
+  let hit=false;
+  for(const [ox,oy,w,h] of OBSTACLES){
+    const cx=clamp(x,ox-w/2,ox+w/2), cy=clamp(y,oy-h/2,oy+h/2);
+    const dx=x-cx, dy=y-cy, d2=dx*dx+dy*dy;
+    if(d2<BODY_R*BODY_R){
+      hit=true;
+      const d=Math.sqrt(d2);
+      if(d<1e-9){
+        const pens=[[x-(ox-w/2),-1,0],[(ox+w/2)-x,1,0],[y-(oy-h/2),0,-1],[(oy+h/2)-y,0,1]];
+        pens.sort((a,b)=>a[0]-b[0]);
+        const [pen,ex,ey]=pens[0];
+        x=cx+ex*(pen+BODY_R); y=cy+ey*(pen+BODY_R);
+      } else { x=cx+dx/d*BODY_R; y=cy+dy/d*BODY_R; }
+    }
+  }
+  const wx=clamp(x,-4.5+BODY_R,4.5-BODY_R), wy=clamp(y,-3.5+BODY_R,3.5-BODY_R);
+  if(wx!==x||wy!==y){hit=true;x=wx;y=wy;}
+  return [x,y,hit];
+}
+
+// ---------- robot ----------
+const R = {x:-3,y:0,th:0,v:0,om:0,jaw:JAW_MAX,jawT:JAW_MAX,
+  goal:null,start:null,reached:false,fDir:null,fTicks:0,lastDir:null,blockC:null};
+
+function reset(){
+  Object.assign(R,{x:-3,y:0,th:0,v:0,om:0,jaw:JAW_MAX,jawT:JAW_MAX,
+    goal:null,start:null,reached:false,fDir:null,fTicks:0,lastDir:null,blockC:null});
+}
+
+function guidance(goal){
+  if(!goal) return [0,0];
+  const dg=Math.hypot(goal[0]-R.x, goal[1]-R.y);
+  const targ=Math.atan2(goal[1]-R.y, goal[0]-R.x);
+  const lineD=castRay(R.x,R.y,targ,LIDAR_RANGE);
+  const lineBlocked=lineD < dg-0.10;
+
+  let nearA=R.th, nearD=LIDAR_RANGE;
+  for(let i=0;i<N_RAYS;i++){
+    const a=R.th+(i/N_RAYS)*2*Math.PI-Math.PI;
+    const d=castRay(R.x,R.y,a,LIDAR_RANGE);
+    if(Math.abs(angDiff(a,R.th))<Math.PI/3 && d<nearD){nearA=a;nearD=d;}
+  }
+
+  // FOLLOW: orbit the blocker
+  if(R.fDir!==null){
+    R.fTicks++;
+    const exit=Math.min(dg,3.0)-0.05;
+    if(lineD>=exit && R.fTicks>15){ R.lastDir=R.fDir; R.fDir=null; R.blockC=null; }
+    else{
+      if(R.fTicks>3600){ R.fDir=-R.fDir; R.fTicks=0; }
+      // blocker centroid
+      let sx=0,sy=0,n=0;
+      for(let i=0;i<N_RAYS;i++){
+        const a=R.th+(i/N_RAYS)*2*Math.PI-Math.PI;
+        const d=castRay(R.x,R.y,a,LIDAR_RANGE);
+        if(Math.abs(angDiff(a,targ))<0.8 && d<=lineD+0.35){
+          sx+=R.x+d*Math.cos(a); sy+=R.y+d*Math.sin(a); n++;
+        }
+      }
+      if(n && (!R.blockC || Math.hypot(sx/n-R.blockC[0], sy/n-R.blockC[1])<1.5))
+        R.blockC=[sx/n,sy/n];
+      if(!R.blockC) R.blockC=[R.x+lineD*Math.cos(targ), R.y+lineD*Math.sin(targ)];
+
+      const bc=Math.atan2(R.blockC[1]-R.y, R.blockC[0]-R.x);
+      const dc=Math.hypot(R.blockC[0]-R.x, R.blockC[1]-R.y);
+      const o=-R.fDir;
+      const rel=angDiff(bc,R.th);
+      if(nearD<0.4) return [-0.25, rel>0?-1.0:1.0];
+      let lead=0;
+      if(dc>1.0) lead=-o*Math.PI/180*25;
+      else if(dc<0.55) lead=o*Math.PI/180*20;
+      const turn=clamp(2.2*angDiff(rel, o*Math.PI/2+lead), -1.4,1.4);
+      let speed = dc>1.2?0.35 : dc<0.5?0.10 : 0.27;
+      if(nearD<0.6 && speed>0.10) speed=0.10;
+      return [speed,turn];
+    }
+  }
+
+  // SEEK
+  if(lineBlocked && lineD<1.5 && Math.abs(angDiff(targ,R.th))<Math.PI/3){
+    const ld=castRay(R.x,R.y,R.th+Math.PI/2,LIDAR_RANGE);
+    const rd=castRay(R.x,R.y,R.th-Math.PI/2,LIDAR_RANGE);
+    if(R.lastDir===1 && ld>=0.5) R.fDir=1;
+    else if(R.lastDir===-1 && rd>=0.5) R.fDir=-1;
+    else R.fDir = ld>=rd?1:-1;
+    R.fTicks=0;
+    return [nearD>0.55?0.25:-0.2, clamp(angDiff(targ,R.th)*1.5,-1.4,1.4)];
+  }
+  const err=angDiff(targ,R.th);
+  const turn=clamp(err*2.5,-1.5,1.5);
+  let speed=0.5*clamp((nearD-0.4)/1.0,0.15,1.0);
+  if(Math.abs(err)>1.0) speed*=0.4;
+  return [speed,turn];
+}
+
+const keys={};
+function step(dt){
+  let manual=false;
+  if(keys.f){R.v=0.5;manual=true;} if(keys.b){R.v=-0.3;manual=true;}
+  if(keys.l){R.om=1.2;manual=true;} if(keys.r){R.om=-1.2;manual=true;}
+  if(!manual){
+    if(R.goal){
+      const dg=Math.hypot(R.goal[0]-R.x,R.goal[1]-R.y);
+      if(dg<0.15){R.reached=true;R.v=0;R.om=0;}
+      else{R.reached=false;[R.v,R.om]=guidance(R.goal);}
+    } else {R.v=0;R.om=0;guidance(null);}
+  }
+  let nx=R.x+R.v*Math.cos(R.th)*dt, ny=R.y+R.v*Math.sin(R.th)*dt;
+  let hit; [nx,ny,hit]=resolveColl(nx,ny);
+  if(hit) R.v=0;
+  R.x=nx; R.y=ny; R.th+=R.om*dt;
+  const dj=R.jawT-R.jaw;
+  R.jaw+=clamp(dj,-dt*0.1,dt*0.1);
+}
+
+// ---------- drawing ----------
+const cv=document.getElementById('sim'), ctx=cv.getContext('2d');
+function pt(lx,ly){
+  const wx=R.x+lx*Math.cos(R.th)-ly*Math.sin(R.th);
+  const wy=R.y+lx*Math.sin(R.th)+ly*Math.cos(R.th);
+  return w2s(wx,wy);
+}
+function draw(){
+  ctx.clearRect(0,0,CW,CH);
+  // room
+  const [x0,y0]=w2s(-4.5,3.5), [x1,y1]=w2s(4.5,-3.5);
+  ctx.strokeStyle='#3a4654'; ctx.lineWidth=2;
+  ctx.strokeRect(x0,y0,x1-x0,y1-y0);
+  // obstacles
+  for(const [ox,oy,w,h] of OBSTACLES){
+    const [sx,sy]=w2s(ox-w/2,oy+h/2);
+    ctx.fillStyle='#4a5568'; ctx.strokeStyle='#6b7a90'; ctx.lineWidth=1;
+    ctx.fillRect(sx,sy,w*SC,h*SC); ctx.strokeRect(sx,sy,w*SC,h*SC);
+  }
+  // LiDAR rays
+  const [cx,cy]=w2s(R.x,R.y);
+  ctx.lineWidth=1;
+  for(let i=0;i<N_RAYS;i++){
+    const a=R.th+(i/N_RAYS)*2*Math.PI-Math.PI;
+    const d=castRay(R.x,R.y,a,LIDAR_RANGE);
+    const [ex,ey]=w2s(R.x+d*Math.cos(a), R.y+d*Math.sin(a));
+    ctx.strokeStyle=d<1.2?'rgba(255,85,85,.55)':'rgba(46,204,113,.35)';
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(ex,ey); ctx.stroke();
+  }
+  // A->B line + markers
+  if(R.start&&R.goal){
+    const [ax,ay]=w2s(R.start[0],R.start[1]), [bx,by]=w2s(R.goal[0],R.goal[1]);
+    ctx.strokeStyle='#fbbf24'; ctx.lineWidth=2; ctx.setLineDash([5,4]);
+    ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(bx,by); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth=3; ctx.strokeStyle='#22c55e';
+    ctx.beginPath(); ctx.arc(ax,ay,7,0,7); ctx.stroke();
+    ctx.fillStyle='#22c55e'; ctx.font='bold 14px Consolas,monospace'; ctx.textAlign='center';
+    ctx.fillText('A',ax,ay-13);
+    ctx.strokeStyle='#ef4444';
+    ctx.beginPath(); ctx.arc(bx,by,7,0,7); ctx.stroke();
+    ctx.fillStyle='#ef4444'; ctx.fillText('B',bx,by-13);
+  }
+  // body
+  const L=ROBOT_LEN/2, W=ROBOT_WID/2;
+  const corners=[pt(L,W),pt(L,-W),pt(-L,-W),pt(-L,W)];
+  ctx.fillStyle='#2563eb'; ctx.strokeStyle='#60a5fa'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(corners[0][0],corners[0][1]);
+  for(const p of corners.slice(1)) ctx.lineTo(p[0],p[1]);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // deck + cargo
+  const deck=[pt(0.10,0.19),pt(0.10,-0.19),pt(-0.16,-0.19),pt(-0.16,0.19)];
+  ctx.fillStyle='#94a3b8'; ctx.strokeStyle='#cbd5e1'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(deck[0][0],deck[0][1]);
+  for(const p of deck.slice(1)) ctx.lineTo(p[0],p[1]);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // wheels
+  ctx.strokeStyle='#0f172a'; ctx.lineWidth=6;
+  for(const ly of [WHEEL_SEP/2,-WHEEL_SEP/2]){
+    const a=pt(-0.05,ly), b=pt(0.05,ly);
+    ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.stroke();
+  }
+  // nose arrow
+  const nose=pt(L+0.10,0), ctr=pt(L,0);
+  ctx.strokeStyle='#f8fafc'; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.moveTo(ctr[0],ctr[1]); ctx.lineTo(nose[0],nose[1]); ctx.stroke();
+  // gripper jaws
+  ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=4;
+  for(const s of [1,-1]){
+    const inner=pt(L+0.04,s*0.03), tip=pt(L+GRIPPER_LEN,s*(0.03+R.jaw));
+    ctx.beginPath(); ctx.moveTo(inner[0],inner[1]); ctx.lineTo(tip[0],tip[1]); ctx.stroke();
+  }
+  // LiDAR unit
+  const [lx,ly]=pt(-ROBOT_LEN/2+0.08,0);
+  ctx.fillStyle='#14b8a6'; ctx.strokeStyle='#99f6e4'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.arc(lx,ly,5,0,7); ctx.fill(); ctx.stroke();
+}
+
+// ---------- HUD ----------
+function hud(){
+  const mode=document.getElementById('hMode');
+  if(R.goal) mode.textContent = R.reached?'ARRIVED at B ✓':'AUTO → B (detouring if blocked)';
+  else mode.textContent='IDLE — click map to set B';
+  document.getElementById('hPos').textContent=`(${R.x>=0?'+':''}${R.x.toFixed(1)}, ${R.y>=0?'+':''}${R.y.toFixed(1)}) m`;
+  document.getElementById('hHead').textContent=`${Math.round(R.th*180/Math.PI)}°`;
+  document.getElementById('hGrip').textContent=R.jawT>0.01?'OPEN':'CLOSED';
+}
+
+// ---------- input ----------
+function setGoal(ev){
+  const rect=cv.getBoundingClientRect();
+  const sx=(ev.clientX-rect.left)*(CW/rect.width);
+  const sy=(ev.clientY-rect.top)*(CH/rect.height);
+  const wx=(sx-CW/2)/SC, wy=(CH/2-sy)/SC;
+  if(Math.abs(wx)>4.5||Math.abs(wy)>3.5) return;
+  R.start=[R.x,R.y]; R.goal=[wx,wy]; R.reached=false;
+}
+cv.addEventListener('click',setGoal);
+
+const KEYMAP={KeyW:'f',KeyS:'b',KeyA:'l',KeyD:'r',ArrowUp:'f',ArrowDown:'b',ArrowLeft:'l',ArrowRight:'r'};
+addEventListener('keydown',e=>{ if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=true;e.preventDefault();} });
+addEventListener('keyup',e=>{ if(KEYMAP[e.code]){keys[KEYMAP[e.code]]=false;e.preventDefault();} });
+
+function bindHold(id,flag){
+  const el=document.getElementById(id);
+  const on=e=>{e.preventDefault();keys[flag]=true;};
+  const off=e=>{e.preventDefault();keys[flag]=false;};
+  el.addEventListener('pointerdown',on);
+  el.addEventListener('pointerup',off);
+  el.addEventListener('pointerleave',off);
+  el.addEventListener('pointercancel',off);
+}
+bindHold('bFwd','f'); bindHold('bLeft','l'); bindHold('bRight','r');
+document.getElementById('bStop').addEventListener('click',()=>{
+  keys.f=keys.b=keys.l=keys.r=false; R.v=R.om=0; R.goal=null;
+});
+document.getElementById('bGrip').addEventListener('click',()=>{
+  R.jawT = R.jawT>0.01 ? 0.0 : JAW_MAX;
+});
+document.getElementById('bReset').addEventListener('click',reset);
+
+// ---------- main loop ----------
+let last=null;
+function tick(t){
+  if(last===null) last=t;
+  const dt=Math.min(0.1,(t-last)/1000); last=t;
+  step(dt); draw(); hud();
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
