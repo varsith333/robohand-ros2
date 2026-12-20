@@ -2,6 +2,14 @@
 
 Everything pre-tested. Run in this order from **PowerShell**.
 
+## 🌐 Share with judges (works right now, no setup)
+**Website:** https://varsith333.github.io/robohand-ros2/
+**Repo:** https://github.com/varsith333/robohand-ros2
+
+The site has the project overview + an interactive browser demo (click-to-drive,
+LiDAR detour) that anyone can play on phone/laptop — independent of the sim,
+so it never fails. Point judges to it while Gazebo boots.
+
 ## 0. Instant preview (no ROS needed — run FIRST while Gazebo boots)
 ```powershell
 python C:\Users\Varsith.S\OneDrive\Desktop\opencode\robohand_ws\preview\robohand_preview.py

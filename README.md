@@ -6,7 +6,9 @@ disturbances, and picks → carries → places objects. Full **ROS 2 + Gazebo (g
 simulation with keyboard/web remotes, a mode supervisor, Nav2 autonomous missions, an
 RViz judge view, and a stand-alone 3D display model.
 
-![status](https://img.shields.io/badge/tests-passed-brightgreen) ![ROS2](https://img.shields.io/badge/ROS%202-Lyrical-blue) ![sim](https://img.shields.io/badge/sim-Gazebo%20gz--sim-orange)
+![status](https://img.shields.io/badge/tests-passed-brightgreen) ![ROS2](https://img.shields.io/badge/ROS%202-Lyrical-blue) ![sim](https://img.shields.io/badge/sim-Gazebo%20gz--sim-orange) ![pages](https://img.shields.io/badge/website-live-brightgreen)
+
+**🌐 Website:** [varsith333.github.io/robohand-ros2](https://varsith333.github.io/robohand-ros2/) — project page with an interactive in-browser LiDAR demo (click to drive, obstacle detour)
 
 ## Features
 
