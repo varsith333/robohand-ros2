@@ -2,6 +2,15 @@
 
 Everything pre-tested. Run in this order from **PowerShell**.
 
+## 0. Instant preview (no ROS needed — run FIRST while Gazebo boots)
+```powershell
+python C:\Users\Varsith.S\OneDrive\Desktop\opencode\robohand_ws\preview\robohand_preview.py
+```
+Top-down LiDAR sim in a plain window: **click the map = set destination B**, robot
+drives there and detours around crates (watch the red rays); `WASD` manual,
+`SPACE` gripper, `T` cargo, `R` reset, `ESC` quit. Great opener for judges and a
+zero-dependency fallback if the full sim is slow — while it runs, continue with step 1.
+
 ## 1. Gazebo + Nav2 + dashboard (wait for `########## READY ##########`)
 ```powershell
 wsl -u varsith bash "/mnt/c/Users/Varsith.S/OneDrive/Desktop/opencode/robohand_ws/scripts/sim_ready.sh"

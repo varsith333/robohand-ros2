@@ -65,6 +65,16 @@ Full instructions (build, mapping run, manual controls, API): **[robohand_ws/REA
 - ✅ AUTO-button mission via `POST /api/mission` (box delivered 0.22 m from target)
 - ✅ RViz judge view (live scan / map / costmap / path)
 
+## Instant preview (no ROS needed)
+
+```powershell
+python robohand_ws/preview/robohand_preview.py
+```
+
+A zero-dependency top-down simulator (Python stdlib + tkinter): live 360° LiDAR
+rays, click-to-set destination A→B, obstacle detour, parallel gripper, cargo deck.
+Great as a quick opener or fallback while the full sim boots.
+
 ## 3D display model
 
 `robohand_3d/build_model.py` generates the show model straight from the robot geometry —
